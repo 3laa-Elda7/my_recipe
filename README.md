@@ -1,5 +1,5 @@
 
-# RecipeRadar 🍳
+# MyRecipe 🍳
 
 A Flutter recipe discovery app built as part of the SkillMe App Developer Internship.
 
