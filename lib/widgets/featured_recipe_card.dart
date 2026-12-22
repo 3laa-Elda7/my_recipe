@@ -8,11 +8,15 @@ import 'recipe_image.dart';
 class FeaturedRecipeCard extends StatelessWidget {
   final Recipe recipe;
   final VoidCallback onTap;
+  final bool isFavorite;
+  final VoidCallback? onFavoriteTap;
 
   const FeaturedRecipeCard({
     super.key,
     required this.recipe,
     required this.onTap,
+    required this.isFavorite,
+    this.onFavoriteTap,
   });
 
   @override
@@ -72,6 +76,27 @@ class FeaturedRecipeCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (onFavoriteTap != null)
+                      Positioned(
+                        top: 14,
+                        left: 14,
+                        child: Material(
+                          color: Colors.white,
+                          shape: const CircleBorder(),
+                          child: IconButton(
+                            onPressed: onFavoriteTap,
+                            icon: Icon(
+                              isFavorite
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              color: AppTheme.primaryColor,
+                            ),
+                            tooltip: isFavorite
+                                ? 'Remove from favourites'
+                                : 'Add to favourites',
+                          ),
+                        ),
+                      ),
                   ],
                 ),
 

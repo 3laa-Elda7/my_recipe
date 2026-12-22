@@ -10,7 +10,14 @@ import '../widgets/section_heading.dart';
 import 'recipe_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final List<Recipe> favoriteRecipes;
+  final ValueChanged<Recipe> onFavoriteToggle;
+
+  const HomeScreen({
+    super.key,
+    required this.favoriteRecipes,
+    required this.onFavoriteToggle,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -18,6 +25,20 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   Category? selectedCategory;
+
+  Recipe? _recommendedRecipe;
+
+  @override
+  void initState() {
+    super.initState();
+    _recommendedRecipe = getRandomRecipe(sampleRecipes);
+  }
+
+  Recipe? getRandomRecipe(List<Recipe> recipes) {
+    return recipes.isEmpty
+        ? null
+        : (List.of(recipes)..shuffle()).first;
+  }
 
   List<Category> get availableCategories {
     final usedCategories = sampleRecipes
@@ -39,12 +60,22 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
   }
 
+  bool isFavorite(Recipe recipe) {
+    return widget.favoriteRecipes.any(
+          (favorite) => favorite.id == recipe.id,
+    );
+  }
+
   void openRecipe(Recipe recipe) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) {
-          return RecipeDetailScreen(recipe: recipe);
+          return RecipeDetailScreen(
+            recipe: recipe,
+            isFavorite: isFavorite(recipe),
+            onFavoriteToggle: widget.onFavoriteToggle,
+          );
         },
       ),
     );
@@ -53,14 +84,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final recipes = filteredRecipes;
+    final recommendedRecipe = _recommendedRecipe;
 
-    final featuredRecipe = recipes.isNotEmpty
-        ? recipes.first
-        : null;
-
-    final popularRecipes = recipes.length > 1
-        ? recipes.sublist(1)
-        : <Recipe>[];
+    final popularRecipes = recipes
+        .where((recipe) => recipe.id != recommendedRecipe?.id)
+        .toList();
 
     final screenWidth = MediaQuery.sizeOf(context).width;
 
@@ -100,9 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 size: 25,
               ),
             ),
-
             const SizedBox(width: 11),
-
             const Text(
               'My Recipe',
               style: TextStyle(
@@ -167,24 +193,42 @@ class _HomeScreenState extends State<HomeScreen> {
               onCategorySelected: (category) {
                 setState(() {
                   selectedCategory = category;
+
+                  final categoryRecipes = category == null
+                      ? sampleRecipes
+                      : sampleRecipes
+                      .where(
+                        (recipe) => recipe.category == category,
+                  )
+                      .toList();
+
+                  _recommendedRecipe =
+                      getRandomRecipe(categoryRecipes);
                 });
               },
             ),
 
             const SizedBox(height: 28),
 
-            // Featured Recipe
+            // Recommended Recipe
 
-            if (featuredRecipe != null) ...[
+            if (recommendedRecipe != null &&
+                recipes.any(
+                      (recipe) => recipe.id == recommendedRecipe.id,
+                )) ...[
               const SectionHeading(
-                title: 'Featured Recipe',
+                title: 'Recommended Recipe',
               ),
 
               const SizedBox(height: 15),
 
               FeaturedRecipeCard(
-                recipe: featuredRecipe,
-                onTap: () => openRecipe(featuredRecipe),
+                recipe: recommendedRecipe,
+                onTap: () => openRecipe(recommendedRecipe),
+                isFavorite: isFavorite(recommendedRecipe),
+                onFavoriteTap: () {
+                  widget.onFavoriteToggle(recommendedRecipe);
+                },
               ),
             ],
 
@@ -216,6 +260,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   return RecipeCard(
                     recipe: recipe,
                     onTap: () => openRecipe(recipe),
+                    isFavorite: isFavorite(recipe),
+                    onFavoriteTap: () {
+                      widget.onFavoriteToggle(recipe);
+                    },
                   );
                 },
               ),

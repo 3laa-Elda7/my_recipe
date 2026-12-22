@@ -10,15 +10,21 @@ import '../widgets/section_heading.dart';
 
 class RecipeDetailScreen extends StatefulWidget {
   final Recipe recipe;
+  final bool isFavorite;
+  final ValueChanged<Recipe> onFavoriteToggle;
 
   const RecipeDetailScreen({
     super.key,
     required this.recipe,
+    required this.isFavorite,
+    required this.onFavoriteToggle,
   });
+
 
   @override
   State<RecipeDetailScreen> createState() =>
       _RecipeDetailScreenState();
+
 }
 
 class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
@@ -48,6 +54,12 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         alignment: 0.05,
       );
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _isFavorite = widget.isFavorite;
   }
 
   @override
@@ -98,6 +110,8 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             setState(() {
                               _isFavorite = !_isFavorite;
                             });
+
+                            widget.onFavoriteToggle(recipe);
                           },
                         ),
                       ),

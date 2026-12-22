@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../models/recipe_model.dart';
@@ -8,11 +9,15 @@ import 'recipe_image.dart';
 class RecipeCard extends StatelessWidget {
   final Recipe recipe;
   final VoidCallback onTap;
+  final bool isFavorite;
+  final VoidCallback? onFavoriteTap;
 
   const RecipeCard({
     super.key,
     required this.recipe,
     required this.onTap,
+    this.isFavorite = false,
+    this.onFavoriteTap,
   });
 
   @override
@@ -38,14 +43,46 @@ class RecipeCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Hero(
-                  tag: 'recipe-image-${recipe.id}',
-                  child: RecipeImage(
-                    imageUrl: recipe.imageUrl,
-                    height: 135,
-                    width: double.infinity,
-                    borderRadius: BorderRadius.zero,
-                  ),
+                Stack(
+                  children: [
+                    Hero(
+                      tag: 'recipe-image-${recipe.id}',
+                      child: RecipeImage(
+                        imageUrl: recipe.imageUrl,
+                        height: 135,
+                        width: double.infinity,
+                        borderRadius: BorderRadius.zero,
+                      ),
+                    ),
+
+                    if (onFavoriteTap != null)
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Material(
+                          color: Colors.white,
+                          shape: const CircleBorder(),
+                          child: IconButton(
+                            onPressed: onFavoriteTap,
+                            icon: Icon(
+                              isFavorite
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              color: AppTheme.primaryColor,
+                            ),
+                            iconSize: 21,
+                            constraints: const BoxConstraints.tightFor(
+                              width: 40,
+                              height: 40,
+                            ),
+                            padding: EdgeInsets.zero,
+                            tooltip: isFavorite
+                                ? 'Remove from favourites'
+                                : 'Add to favourites',
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
 
                 Padding(

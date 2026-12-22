@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:my_recipe/screens/home_screen.dart';
+import 'package:my_recipe/screens/main_screen.dart';
 import 'package:my_recipe/theme/app_theme.dart';
 
 void main() {
@@ -15,7 +15,7 @@ class MyApp extends StatelessWidget {
       title: 'My Recipe',
       theme: AppTheme.lightTheme,
       debugShowCheckedModeBanner: false,
-      home: HomeScreen(),
+      home: const MainScreen(),
     );
   }
 }
