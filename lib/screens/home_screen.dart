@@ -1,8 +1,9 @@
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../data/recipes.dart';
 import '../models/recipe_model.dart';
+import '../services/recipe_api.dart';
 import '../theme/app_theme.dart';
 import '../widgets/category_filter_bar.dart';
 import '../widgets/featured_recipe_card.dart';
@@ -25,25 +26,46 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  Category? selectedCategory;
+  String? selectedCategory;
 
   final TextEditingController _searchController =
   TextEditingController();
 
+  final RecipeApi _recipeApi = RecipeApi();
+
+  late Future<List<Recipe>> _recipesFuture;
+
   String _searchQuery = '';
 
+  String getRandomLetter() {
+    const letters = 'abcdefghijklmnopqrstuvwxyz';
+    return letters[Random().nextInt(letters.length)];
+  }
+  late String _currentQuery;
+
   Recipe? _recommendedRecipe;
+
+  int _requestId = 0;
 
   @override
   void initState() {
     super.initState();
-    _recommendedRecipe = getRandomRecipe(sampleRecipes);
+
+    _currentQuery = getRandomLetter();
+    _loadRecipes(_currentQuery);
+    _recipesFuture = _loadRecipes(_currentQuery);
   }
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
+  Future<List<Recipe>> _loadRecipes(String query) async {
+    final requestId = ++_requestId;
+
+    final recipes = await _recipeApi.searchRecipes(query);
+
+    if (mounted && requestId == _requestId) {
+      _recommendedRecipe = getRandomRecipe(recipes);
+    }
+
+    return recipes;
   }
 
   Recipe? getRandomRecipe(List<Recipe> recipes) {
@@ -52,29 +74,41 @@ class _HomeScreenState extends State<HomeScreen> {
         : (List.of(recipes)..shuffle()).first;
   }
 
-  List<Category> get availableCategories {
-    final usedCategories = sampleRecipes
-        .map((recipe) => recipe.category)
-        .toSet();
+  void _searchRecipes(String query) {
+    final cleanQuery = query.trim();
 
-    return Category.values
-        .where((category) => usedCategories.contains(category))
-        .toList();
+    _currentQuery = cleanQuery.isEmpty ? 'chicken' : cleanQuery;
+
+    setState(() {
+      _searchQuery = cleanQuery;
+      selectedCategory = null;
+      _recommendedRecipe = null;
+
+      _recipesFuture = _loadRecipes(_currentQuery);
+    });
   }
 
-  List<Recipe> get filteredRecipes {
-    final query = _searchQuery.trim().toLowerCase();
+  void _retrySearch() {
+    setState(() {
+      _recommendedRecipe = null;
+      _recipesFuture = _loadRecipes(_currentQuery);
+    });
+  }
 
-    return sampleRecipes.where((recipe) {
-      final matchesCategory = selectedCategory == null ||
-          recipe.category == selectedCategory;
+  void _selectCategory(
+      String? category,
+      List<Recipe> allRecipes,
+      ) {
+    final categoryRecipes = category == null
+        ? allRecipes
+        : allRecipes
+        .where((recipe) => recipe.category == category)
+        .toList();
 
-      final matchesSearch = recipe.name
-          .toLowerCase()
-          .contains(query);
-
-      return matchesCategory && matchesSearch;
-    }).toList();
+    setState(() {
+      selectedCategory = category;
+      _recommendedRecipe = getRandomRecipe(categoryRecipes);
+    });
   }
 
   bool isFavorite(Recipe recipe) {
@@ -99,12 +133,126 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final recipes = filteredRecipes;
-    final recommendedRecipe = _recommendedRecipe;
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Widget _buildLoadingState() {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 65),
+      child: Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 45),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.wifi_off_rounded,
+            size: 55,
+            color: AppTheme.primaryColor,
+          ),
+
+          const SizedBox(height: 15),
+
+          const Text(
+            'Something went wrong!',
+            style: TextStyle(
+              color: AppTheme.darkGreenColor,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          Text(
+            'Check your internet connection and try again.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppTheme.darkGreenColor.withValues(alpha: 0.65),
+              fontSize: 14,
+            ),
+          ),
+
+          const SizedBox(height: 18),
+
+          ElevatedButton.icon(
+            onPressed: _retrySearch,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Retry'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 50),
+      child: Center(
+        child: Column(
+          children: [
+            Icon(
+              Icons.search_off_rounded,
+              size: 55,
+              color: AppTheme.primaryColor,
+            ),
+            SizedBox(height: 14),
+            Text(
+              'No recipes found.',
+              style: TextStyle(
+                color: AppTheme.darkGreenColor,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            SizedBox(height: 6),
+            Text(
+              'Try searching for another meal.',
+              style: TextStyle(
+                color: AppTheme.darkGreenColor,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHomeContent(List<Recipe> allRecipes) {
+    final categories = allRecipes
+        .map((recipe) => recipe.category)
+        .where((category) => category.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+
+    final recipes = selectedCategory == null
+        ? allRecipes
+        : allRecipes
+        .where(
+          (recipe) => recipe.category == selectedCategory,
+    )
+        .toList();
+
+    final recommendedRecipe = recipes.isEmpty
+        ? null
+        : recipes.firstWhere(
+          (recipe) => recipe.id == _recommendedRecipe?.id,
+      orElse: () => recipes.first,
+    );
 
     final popularRecipes = recipes
-        .where((recipe) => recipe.id != recommendedRecipe?.id)
+        .where(
+          (recipe) => recipe.id != recommendedRecipe?.id,
+    )
         .toList();
 
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -121,6 +269,86 @@ class _HomeScreenState extends State<HomeScreen> {
         ? 0.92
         : 1.05;
 
+    if (recipes.isEmpty) {
+      return _buildEmptyState();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Categories
+
+        CategoryFilterBar(
+          categories: categories,
+          selectedCategory: selectedCategory,
+          onCategorySelected: (category) {
+            _selectCategory(category, allRecipes);
+          },
+        ),
+
+        const SizedBox(height: 28),
+
+        // Recommended Recipe
+
+        if (recommendedRecipe != null) ...[
+          const SectionHeading(
+            title: 'Recommended Recipe',
+          ),
+
+          const SizedBox(height: 15),
+
+          FeaturedRecipeCard(
+            recipe: recommendedRecipe,
+            onTap: () => openRecipe(recommendedRecipe),
+            isFavorite: isFavorite(recommendedRecipe),
+            onFavoriteTap: () {
+              widget.onFavoriteToggle(recommendedRecipe);
+            },
+          ),
+        ],
+
+        // Popular Recipes
+
+        if (popularRecipes.isNotEmpty) ...[
+          const SizedBox(height: 30),
+
+          const SectionHeading(
+            title: 'Popular Recipes',
+          ),
+
+          const SizedBox(height: 15),
+
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: popularRecipes.length,
+            gridDelegate:
+            SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 16,
+              childAspectRatio: childAspectRatio,
+            ),
+            itemBuilder: (context, index) {
+              final recipe = popularRecipes[index];
+
+              return RecipeCard(
+                recipe: recipe,
+                onTap: () => openRecipe(recipe),
+                isFavorite: isFavorite(recipe),
+                onFavoriteTap: () {
+                  widget.onFavoriteToggle(recipe);
+                },
+              );
+            },
+          ),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 76,
@@ -208,39 +436,46 @@ class _HomeScreenState extends State<HomeScreen> {
 
             TextField(
               controller: _searchController,
+              textInputAction: TextInputAction.search,
+
               onChanged: (value) {
                 setState(() {
                   _searchQuery = value;
                 });
               },
+
+              onSubmitted: _searchRecipes,
+
               decoration: InputDecoration(
                 hintText: 'Search recipes...',
                 prefixIcon: const Icon(Icons.search_rounded),
+
                 suffixIcon: _searchQuery.isEmpty
                     ? null
                     : IconButton(
                   onPressed: () {
                     _searchController.clear();
-
-                    setState(() {
-                      _searchQuery = '';
-                    });
+                    _searchRecipes('');
                   },
                   icon: const Icon(Icons.close_rounded),
                 ),
+
                 filled: true,
                 fillColor: AppTheme.surfaceColor,
                 contentPadding: const EdgeInsets.symmetric(
                   vertical: 16,
                 ),
+
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide.none,
                 ),
+
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide.none,
                 ),
+
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: const BorderSide(
@@ -253,105 +488,29 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const SizedBox(height: 26),
 
-            // Categories
+            // API Results
 
-            CategoryFilterBar(
-              categories: availableCategories,
-              selectedCategory: selectedCategory,
-              onCategorySelected: (category) {
-                setState(() {
-                  selectedCategory = category;
+            FutureBuilder<List<Recipe>>(
+              future: _recipesFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return _buildLoadingState();
+                }
 
-                  final categoryRecipes = category == null
-                      ? sampleRecipes
-                      : sampleRecipes
-                      .where(
-                        (recipe) => recipe.category == category,
-                  )
-                      .toList();
+                if (snapshot.hasError) {
+                  return _buildErrorState();
+                }
 
-                  _recommendedRecipe =
-                      getRandomRecipe(categoryRecipes);
-                });
+                final recipes = snapshot.data ?? [];
+
+                if (recipes.isEmpty) {
+                  return _buildEmptyState();
+                }
+
+                return _buildHomeContent(recipes);
               },
             ),
-
-            const SizedBox(height: 28),
-
-            // Recommended Recipe
-
-            if (recommendedRecipe != null &&
-                recipes.any(
-                      (recipe) => recipe.id == recommendedRecipe.id,
-                )) ...[
-              const SectionHeading(
-                title: 'Recommended Recipe',
-              ),
-
-              const SizedBox(height: 15),
-
-              FeaturedRecipeCard(
-                recipe: recommendedRecipe,
-                onTap: () => openRecipe(recommendedRecipe),
-                isFavorite: isFavorite(recommendedRecipe),
-                onFavoriteTap: () {
-                  widget.onFavoriteToggle(recommendedRecipe);
-                },
-              ),
-            ],
-
-            // Popular Recipes
-
-            if (popularRecipes.isNotEmpty) ...[
-              const SizedBox(height: 30),
-
-              const SectionHeading(
-                title: 'Popular Recipes',
-              ),
-
-              const SizedBox(height: 15),
-
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: popularRecipes.length,
-                gridDelegate:
-                SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: crossAxisCount,
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: childAspectRatio,
-                ),
-                itemBuilder: (context, index) {
-                  final recipe = popularRecipes[index];
-
-                  return RecipeCard(
-                    recipe: recipe,
-                    onTap: () => openRecipe(recipe),
-                    isFavorite: isFavorite(recipe),
-                    onFavoriteTap: () {
-                      widget.onFavoriteToggle(recipe);
-                    },
-                  );
-                },
-              ),
-            ],
-
-            // Empty State
-
-            if (recipes.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 50),
-                child: Center(
-                  child: Text(
-                    'No recipes found.',
-                    style: TextStyle(
-                      color: AppTheme.darkGreenColor,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),

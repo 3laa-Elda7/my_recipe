@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/recipe_model.dart';
 import '../theme/app_theme.dart';
-import '../utils/category_presentation.dart';
 import 'recipe_image.dart';
 
 class FeaturedRecipeCard extends StatelessWidget {
@@ -67,7 +66,7 @@ class FeaturedRecipeCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Text(
-                          "Editor's Choice",
+                          "Recommendation",
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -109,7 +108,7 @@ class FeaturedRecipeCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${recipe.category.label.toUpperCase()}  •  ${recipe.area.toUpperCase()}',
+                              '${recipe.category.toUpperCase()}  •  ${recipe.area.toUpperCase()}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

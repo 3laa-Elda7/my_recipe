@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/recipe_model.dart';
 import '../theme/app_theme.dart';
-import '../utils/category_presentation.dart';
 import '../widgets/ingredient_checklist.dart';
 import '../widgets/instruction_steps.dart';
 import '../widgets/recipe_image.dart';
@@ -135,7 +134,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         Row(
                           children: [
                             _RecipeTag(
-                              text: recipe.category.label,
+                              text: recipe.category,
                               isPrimary: true,
                             ),
                             const SizedBox(width: 10),

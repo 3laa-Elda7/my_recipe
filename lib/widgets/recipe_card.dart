@@ -1,9 +1,7 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/recipe_model.dart';
 import '../theme/app_theme.dart';
-import '../utils/category_presentation.dart';
 import 'recipe_image.dart';
 
 class RecipeCard extends StatelessWidget {
@@ -91,7 +89,7 @@ class RecipeCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${recipe.category.label} • ${recipe.area}',
+                        '${recipe.category} • ${recipe.area}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
