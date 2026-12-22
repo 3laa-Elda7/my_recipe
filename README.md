@@ -23,18 +23,18 @@ This project was developed as part of my **Flutter App Developer Internship at S
 - Material Design
 - Stateful and Stateless Widgets
 - Navigator for screen navigation
-- GridView\.builder
+- GridView.builder
 - Custom reusable widgets
 
 ## 📱 Screenshots
 
-Screenshots will be added here to showcase the application's main screens.
+<!-- Add your application screenshots here -->
 
-\<!-- ![Home Screen]\(screenshots/home.png)&#x20;
+![Home Screen](screenshots/home.png)
 
-&#x20;![Recipe Details]\(screenshots/details.png)&#x20;
+![Recipe Details](screenshots/details.png)
 
-&#x20;![Favourites]\(screenshots/favourites.png) -->
+![Favourites](screenshots/favourites.png)
 
 ## 📂 Project Structure
 
