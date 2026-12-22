@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../data/recipes.dart';
@@ -26,12 +27,23 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   Category? selectedCategory;
 
+  final TextEditingController _searchController =
+  TextEditingController();
+
+  String _searchQuery = '';
+
   Recipe? _recommendedRecipe;
 
   @override
   void initState() {
     super.initState();
     _recommendedRecipe = getRandomRecipe(sampleRecipes);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Recipe? getRandomRecipe(List<Recipe> recipes) {
@@ -51,13 +63,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<Recipe> get filteredRecipes {
-    if (selectedCategory == null) {
-      return sampleRecipes;
-    }
+    final query = _searchQuery.trim().toLowerCase();
 
-    return sampleRecipes
-        .where((recipe) => recipe.category == selectedCategory)
-        .toList();
+    return sampleRecipes.where((recipe) {
+      final matchesCategory = selectedCategory == null ||
+          recipe.category == selectedCategory;
+
+      final matchesSearch = recipe.name
+          .toLowerCase()
+          .contains(query);
+
+      return matchesCategory && matchesSearch;
+    }).toList();
   }
 
   bool isFavorite(Recipe recipe) {
@@ -128,7 +145,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 size: 25,
               ),
             ),
+
             const SizedBox(width: 11),
+
             const Text(
               'My Recipe',
               style: TextStyle(
@@ -180,6 +199,55 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: AppTheme.darkGreenColor.withValues(alpha: 0.65),
                 fontSize: 14,
                 height: 1.5,
+              ),
+            ),
+
+            const SizedBox(height: 26),
+
+            // Search Bar
+
+            TextField(
+              controller: _searchController,
+              onChanged: (value) {
+                setState(() {
+                  _searchQuery = value;
+                });
+              },
+              decoration: InputDecoration(
+                hintText: 'Search recipes...',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                  onPressed: () {
+                    _searchController.clear();
+
+                    setState(() {
+                      _searchQuery = '';
+                    });
+                  },
+                  icon: const Icon(Icons.close_rounded),
+                ),
+                filled: true,
+                fillColor: AppTheme.surfaceColor,
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 16,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(
+                    color: AppTheme.primaryColor,
+                    width: 1.2,
+                  ),
+                ),
               ),
             ),
 
@@ -268,6 +336,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
             ],
+
+            // Empty State
 
             if (recipes.isEmpty)
               const Padding(
